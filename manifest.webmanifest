@@ -1,0 +1,10 @@
+{
+  "name": "Wibble Wings",
+  "short_name": "Wibble",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#2b0b4a",
+  "theme_color": "#2b0b4a"
+}

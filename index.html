@@ -6,6 +6,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Wibble Wings">
 <meta name="theme-color" content="#2b0b4a">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
 <title>Wibble Wings</title>
 <meta name="claude:search" content="Wibble Wings is a funky one-tap flappy-bird style arcade game. Tap, click or press space to flap a yellow bird through rainbow pipes and score points. Works on desktop and iPhone; also known as a flappy bird clone.">
 <style>
@@ -49,8 +51,16 @@
   const TITLE = 'WIBBLE WINGS'.split('');
   const TITLE_COLS = ['#FFE600', '#00E5FF', '#7CFF6B', '#FF5FD2', '#FFB347'];
 
-  const bestStored = () => { try { return +localStorage.getItem('wibble-best') || 0; } catch (e) { return 0; } };
-  let bestScore = bestStored();
+  // local high score table: top 5 runs, stored in this browser only
+  const loadScores = () => {
+    try {
+      const s = JSON.parse(localStorage.getItem('wibble-scores') || '[]');
+      return Array.isArray(s) ? s.slice(0, 5) : [];
+    } catch (e) { return []; }
+  };
+  let scores = loadScores();
+  let bestScore = scores.length ? scores[0].score : 0;
+  let newRank = -1;
 
   // ---------- state ----------
   let state, bird, pipes, score, frame, deadAt, clouds, groundOff, particles, shake, last, t;
@@ -112,9 +122,16 @@
         life: 1, col: Math.random() < 0.5 ? '#FFFFFF' : '#FFE600'
       });
     }
-    if (score > bestScore) {
-      bestScore = score;
-      try { localStorage.setItem('wibble-best', String(bestScore)); } catch (e) {}
+    newRank = -1;
+    if (score > 0) {
+      const rank = scores.filter(s => s.score >= score).length;
+      const date = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+      scores.push({ score: score, date: date });
+      scores.sort((a, b) => b.score - a.score);
+      scores = scores.slice(0, 5);
+      if (rank < 5) newRank = rank;
+      bestScore = scores[0].score;
+      try { localStorage.setItem('wibble-scores', JSON.stringify(scores)); } catch (e) {}
     }
   }
 
@@ -372,17 +389,36 @@
     }
 
     if (state === 'dead') {
-      const px = W / 2 - 140, py = H / 2 - 130, pw = 280, ph = 230;
+      const px = W / 2 - 150, py = 70, pw = 300, ph = 400;
       rr(px, py, pw, ph, 18); outlined('#FFFFFF', 5);
-      text('SPLAT!', W / 2, py + 40, 42, '#FF3D7F', 9);
-      ctx.font = '700 22px system-ui, sans-serif';
-      ctx.fillStyle = OUT; ctx.textAlign = 'center';
-      ctx.fillText('score', W / 2, py + 95);
-      text(String(score), W / 2, py + 125, 44, '#1b0033', 0.001);
+      text('SPLAT!', W / 2, py + 36, 38, '#FF3D7F', 9);
       ctx.font = '700 20px system-ui, sans-serif';
-      ctx.fillText('best: ' + bestScore, W / 2, py + 168);
+      ctx.fillStyle = OUT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('score: ' + score, W / 2, py + 84);
+      ctx.font = '900 18px system-ui, sans-serif';
+      ctx.fillText('HIGH SCORES', W / 2, py + 118);
+      ctx.font = '700 17px ui-monospace, Menlo, Consolas, monospace';
+      for (let i = 0; i < 5; i++) {
+        const row = py + 146 + i * 36;
+        const s = scores[i];
+        if (i === newRank) {
+          ctx.fillStyle = 'rgba(255,230,0,0.7)';
+          rr(px + 22, row - 14, pw - 44, 28, 8); ctx.fill();
+        }
+        ctx.fillStyle = OUT;
+        ctx.textAlign = 'left';
+        ctx.fillText((i + 1) + '.', px + 36, row);
+        if (s) {
+          ctx.fillText(String(s.score).padStart(4, ' '), px + 76, row);
+          ctx.fillText(s.date, px + 160, row);
+        } else {
+          ctx.fillText('----', px + 76, row);
+        }
+      }
+      ctx.textAlign = 'center';
+      if (newRank >= 0) text('NEW HIGH SCORE!', W / 2, py + ph - 62, 18, '#FF3D7F', 5);
       if (performance.now() - deadAt > 700 && Math.sin(t * 0.15) > -0.4) {
-        text('tap to try again', W / 2, py + 205, 20, '#FF3D7F', 5);
+        text('tap to try again', W / 2, py + ph - 30, 20, '#FF3D7F', 5);
       }
     }
   }
@@ -413,6 +449,7 @@
   }
   requestAnimationFrame(loop);
 })();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
 </html>
