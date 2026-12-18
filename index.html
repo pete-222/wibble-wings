@@ -47,6 +47,10 @@
   // ---------- constants ----------
   const GRAVITY = 0.42, FLAP = -7.6, SPEED = 2.6;
   const PIPE_W = 66, GAP = 150, GROUND = H - 70, BIRD_X = 110, BIRD_R = 16;
+  // difficulty ramp: starts easy and reaches the original difficulty at RAMP_SCORE
+  const RAMP_SCORE = 15;
+  const ramp = () => Math.min(1, score / RAMP_SCORE);
+  const lerp = (a, b, k) => a + (b - a) * k;
   const OUT = '#1b0033';
   const PIPE_COLS = ['#7CFF6B', '#00E5FF', '#FFE600', '#FF5FD2', '#9D7BFF'];
   const TITLE = 'WIBBLE WINGS'.split('');
@@ -167,7 +171,8 @@
     }
 
     if (state === 'playing') {
-      groundOff += SPEED * dt;
+      const spd = lerp(2.0, SPEED, ramp());
+      groundOff += spd * dt;
       frame += dt;
 
       bird.vy += GRAVITY * dt;
@@ -178,10 +183,13 @@
 
       // spawn pipes
       const lastP = pipes[pipes.length - 1];
-      if (!lastP || lastP.x < W - 190) {
-        const minTop = 90, maxTop = GROUND - 90 - GAP;
+      const gapNow = lerp(190, GAP, ramp());
+      const spacing = lerp(260, 190, ramp());
+      if (!lastP || lastP.x < W - spacing) {
+        const minTop = 90, maxTop = GROUND - 90 - gapNow;
         pipes.push({
           x: W + 20,
+          gap: gapNow,
           top: minTop + Math.random() * (maxTop - minTop),
           col: PIPE_COLS[Math.floor(Math.random() * PIPE_COLS.length)],
           passed: false
@@ -189,7 +197,7 @@
       }
 
       pipes.forEach(p => {
-        p.x -= SPEED * dt;
+        p.x -= spd * dt;
         if (!p.passed && p.x + PIPE_W < BIRD_X - BIRD_R) {
           p.passed = true; score++;
           blip(880, 0.08, 'triangle', 0.08);
@@ -203,7 +211,7 @@
       const by1 = bird.y - BIRD_R + 4, by2 = bird.y + BIRD_R - 4;
       for (const p of pipes) {
         if (bx2 > p.x && bx1 < p.x + PIPE_W) {
-          if (by1 < p.top || by2 > p.top + GAP) { die(); break; }
+          if (by1 < p.top || by2 > p.top + p.gap) { die(); break; }
         }
       }
       if (state === 'playing' && bird.y + BIRD_R >= GROUND) { bird.y = GROUND - BIRD_R; die(); }
@@ -272,7 +280,7 @@
 
   function drawPipes() {
     pipes.forEach(p => {
-      const bottomY = p.top + GAP;
+      const bottomY = p.top + p.gap;
       // top pipe body + cap
       rr(p.x, -10, PIPE_W, p.top - 26 + 10, 6);
       outlined(p.col);
