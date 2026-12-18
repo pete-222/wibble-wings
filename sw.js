@@ -1,6 +1,6 @@
 // Wibble Wings offline cache: serve the game from cache once it has loaded online once.
-const CACHE = 'wibble-wings-v1';
-const ASSETS = ['./', './index.html', './manifest.webmanifest'];
+const CACHE = 'wibble-wings-v2';
+const ASSETS = ['./', './index.html', './manifest.webmanifest', './apple-touch-icon.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
