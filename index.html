@@ -327,8 +327,10 @@
     else if (hit === 'scan') openScan();
     else tap();
   }, { passive: false });
-  window.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
-  window.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+  // touches inside the QR/scan panels are left alone, otherwise iOS will not focus the name box
+  const inPanel = e => !!(e.target && e.target.closest && e.target.closest('.ov'));
+  window.addEventListener('touchstart', e => { if (!inPanel(e)) e.preventDefault(); }, { passive: false });
+  window.addEventListener('touchmove', e => { if (!inPanel(e)) e.preventDefault(); }, { passive: false });
   window.addEventListener('gesturestart', e => e.preventDefault());
   window.addEventListener('contextmenu', e => e.preventDefault());
   window.addEventListener('keydown', e => {
