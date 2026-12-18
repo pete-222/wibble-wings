@@ -20,7 +20,7 @@ A single-file flappy-bird style game (a mallard drake, not a bird) that runs in 
 - QR libraries load on demand from jsDelivr (`qrcode-generator` 1.4.4 and `jsqr` 1.4.0), so sharing and scanning need internet access. The `sig` check only catches typos. It does not stop forged scores.
 
 ## Things to remember
-- Versions follow semver (see `CHANGELOG.md`). Current: 1.1.0. `APP_VERSION` in `index.html` and `CACHE` in `sw.js` (`wibble-wings-<version>`) must match. Bump the cache name on every change that should reach installed phones, which is every release.
+- Versions follow semver (see `CHANGELOG.md`). Current: 1.1.1. `APP_VERSION` in `index.html` and `CACHE` in `sw.js` (`wibble-wings-<version>`) must match. Bump the cache name on every change that should reach installed phones, which is every release.
 - Bump rules: MAJOR for breaking changes (old saved data or payloads no longer work), MINOR for compatible features, PATCH for fixes.
 - Tags: `v<version>` on the release commit.
 - The shared/online high score table was dropped on purpose. Options considered: Supabase or Firebase, with the user creating the account.

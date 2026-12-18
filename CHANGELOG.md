@@ -4,6 +4,10 @@ All notable changes to Wibble Wings. Versions follow [Semantic Versioning](https
 MAJOR for breaking changes (for example, a change to saved score data that old copies can't read),
 MINOR for new features that stay compatible, PATCH for fixes.
 
+## [1.1.1]
+### Changed
+- Version number moved to a small, faint tag on the title screen.
+
 ## [1.1.0]
 ### Added
 - Share a new best score as a QR code (`WIBBLE1:<score>:<id>:<sig>[:<name>]`).

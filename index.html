@@ -80,7 +80,7 @@
   const ramp = () => Math.min(1, score / RAMP_SCORE);
   const lerp = (a, b, k) => a + (b - a) * k;
   // Semantic version (MAJOR.MINOR.PATCH). Keep in step with CACHE in sw.js and CHANGELOG.md.
-  const APP_VERSION = '1.1.0';
+  const APP_VERSION = '1.1.1';
   const OUT = '#1b0033';
   const PIPE_COLS = ['#7CFF6B', '#00E5FF', '#FFE600', '#FF5FD2', '#9D7BFF'];
   const TITLE = 'WIBBLE WINGS'.split('');
@@ -583,9 +583,10 @@
       rr(120, 372, 160, 40, 14); outlined('#00E5FF', 4);
       text('SCAN A QR', W / 2, 392, 18, OUT, 2);
       text('best: ' + bestScore, W / 2, 40, 20, '#FFE600', 6);
-      ctx.font = '700 12px system-ui, sans-serif'; ctx.fillStyle = OUT;
+      // small, faint version tag in the sky, clear of the ground and phone edges
+      ctx.font = '600 11px system-ui, sans-serif'; ctx.fillStyle = 'rgba(27,0,51,0.6)';
       ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-      ctx.fillText('v' + APP_VERSION, W - 8, H - 8);
+      ctx.fillText('v' + APP_VERSION, W - 14, 516);
     }
 
     if (state === 'playing') {
