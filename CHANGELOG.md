@@ -4,6 +4,10 @@ All notable changes to Wibble Wings. Versions follow [Semantic Versioning](https
 MAJOR for breaking changes (for example, a change to saved score data that old copies can't read),
 MINOR for new features that stay compatible, PATCH for fixes.
 
+## [1.2.0]
+### Added
+- Clear scores button on the title screen (shown when there are scores). It asks for confirmation first and keeps your saved name.
+
 ## [1.1.1]
 ### Changed
 - Version number moved to a small, faint tag on the title screen.

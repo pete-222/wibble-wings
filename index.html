@@ -51,6 +51,12 @@
   <button id="scanClose">Cancel</button>
 </div></div>
 <canvas id="scanCv" style="display:none"></canvas>
+<div id="clearOv" class="ov"><div class="card">
+  <h2>Clear high scores?</h2>
+  <p>This removes every score on this device. It can't be undone.</p>
+  <button id="clearYes">Clear</button>
+  <button id="clearNo">Cancel</button>
+</div></div>
 <script>
 (() => {
   // ---------- setup ----------
@@ -80,7 +86,7 @@
   const ramp = () => Math.min(1, score / RAMP_SCORE);
   const lerp = (a, b, k) => a + (b - a) * k;
   // Semantic version (MAJOR.MINOR.PATCH). Keep in step with CACHE in sw.js and CHANGELOG.md.
-  const APP_VERSION = '1.1.1';
+  const APP_VERSION = '1.2.0';
   const OUT = '#1b0033';
   const PIPE_COLS = ['#7CFF6B', '#00E5FF', '#FFE600', '#FF5FD2', '#9D7BFF'];
   const TITLE = 'WIBBLE WINGS'.split('');
@@ -235,6 +241,18 @@
   qrOv.addEventListener('pointerdown', e => e.stopPropagation());
   scanOv.addEventListener('pointerdown', e => e.stopPropagation());
 
+  // ---------- clear high scores (asks first) ----------
+  const clearOv = document.getElementById('clearOv');
+  const clearScores = () => {
+    scores = []; bestScore = 0; newRank = -1; shareEntry = null;
+    try { localStorage.setItem('wibble-scores', '[]'); } catch (e) {}
+    clearOv.classList.remove('on');
+    showToast('High scores cleared');
+  };
+  press('clearYes', clearScores);
+  press('clearNo', () => clearOv.classList.remove('on'));
+  clearOv.addEventListener('pointerdown', e => e.stopPropagation());
+
   // ---------- state ----------
   let state, bird, pipes, score, frame, deadAt, clouds, groundOff, particles, shake, last, t;
   clouds = [
@@ -319,6 +337,7 @@
   const inRect = (p, x, y, w, h) => p.x >= x && p.x <= x + w && p.y >= y && p.y <= y + h;
   function hitTest(p) {
     if (state === 'ready' && inRect(p, 120, 372, 160, 40)) return 'scan';
+    if (state === 'ready' && scores.length && inRect(p, 120, 424, 160, 28)) return 'clear';
     if (state === 'dead' && shareEntry && inRect(p, 110, 430, 180, 36)) return 'share';
     return null;
   }
@@ -327,6 +346,7 @@
     const hit = hitTest(canvasPoint(e));
     if (hit === 'share') openShare();
     else if (hit === 'scan') openScan();
+    else if (hit === 'clear') clearOv.classList.add('on');
     else tap();
   }, { passive: false });
   // touches inside the QR/scan panels are left alone, otherwise iOS will not focus the name box
@@ -582,6 +602,10 @@
       if (blink) text('tap to wibble!', W / 2, 330, 24, '#FFFFFF', 7);
       rr(120, 372, 160, 40, 14); outlined('#00E5FF', 4);
       text('SCAN A QR', W / 2, 392, 18, OUT, 2);
+      if (scores.length) {
+        rr(120, 424, 160, 28, 12); outlined('#FF3D7F', 3);
+        text('CLEAR SCORES', W / 2, 438, 14, '#FFFFFF', 3);
+      }
       text('best: ' + bestScore, W / 2, 40, 20, '#FFE600', 6);
       // small, faint version tag in the sky, clear of the ground and phone edges
       ctx.font = '600 11px system-ui, sans-serif'; ctx.fillStyle = 'rgba(27,0,51,0.6)';
