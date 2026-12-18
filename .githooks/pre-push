@@ -1,0 +1,8 @@
+#!/bin/sh
+# Runs the unit tests before every push. Enable once per clone with:
+#   git config core.hooksPath .githooks
+echo "pre-push: running unit tests"
+if ! node --test tests/*.test.js; then
+  echo "pre-push: tests failed, push blocked (use git push --no-verify only if you really must)"
+  exit 1
+fi
