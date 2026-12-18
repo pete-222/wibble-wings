@@ -19,10 +19,38 @@
   }
   body { display: flex; align-items: center; justify-content: center; }
   canvas { display: block; touch-action: none; -webkit-tap-highlight-color: transparent; }
+  .ov { position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+    background: rgba(43,11,74,0.88); z-index: 10; }
+  .ov.on { display: flex; }
+  .card { background: #fff; color: #1b0033; border: 5px solid #1b0033; border-radius: 18px;
+    padding: 18px; width: min(86vw, 320px); box-sizing: border-box; text-align: center;
+    font: 700 16px system-ui, sans-serif; }
+  .card h2 { margin: 0 0 10px; font: 900 22px "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif; color: #FF3D7F; }
+  .card img, .card video { display: block; width: 100%; max-width: 280px; margin: 0 auto; border-radius: 10px; background: #fff; }
+  .card input { display: block; box-sizing: border-box; width: 100%; max-width: 280px; margin: 8px auto 0;
+    font: 700 18px system-ui, sans-serif; color: #1b0033; text-align: center;
+    border: 3px solid #1b0033; border-radius: 10px; padding: 6px 8px; }
+  .card p { margin: 10px 0; }
+  .card button { font: 900 18px system-ui, sans-serif; background: #FFE600; color: #1b0033;
+    border: 4px solid #1b0033; border-radius: 12px; padding: 8px 22px; margin-top: 8px; cursor: pointer; }
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
+<div id="qrOv" class="ov"><div class="card">
+  <h2>Share your score</h2>
+  <img id="qrImg" alt="QR code of your new high score">
+  <input id="qrName" maxlength="12" placeholder="Your name (optional)" autocomplete="off" autocapitalize="words" spellcheck="false">
+  <p>Have a friend scan this to add your score to their table.</p>
+  <button id="qrClose">Done</button>
+</div></div>
+<div id="scanOv" class="ov"><div class="card">
+  <h2>Scan a score</h2>
+  <video id="scanVid" playsinline muted></video>
+  <p id="scanMsg">Loading scanner…</p>
+  <button id="scanClose">Cancel</button>
+</div></div>
+<canvas id="scanCv" style="display:none"></canvas>
 <script>
 (() => {
   // ---------- setup ----------
@@ -66,6 +94,144 @@
   let scores = loadScores();
   let bestScore = scores.length ? scores[0].score : 0;
   let newRank = -1;
+
+  // ---------- QR sharing ----------
+  // Payload: WIBBLE1:<score>:<id>:<sig>. The sig is a light check against typos and
+  // casual edits. It is not real security: anyone reading this file can forge one.
+  const QR_LIB = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js';
+  const JSQR_LIB = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';
+  const loaded = {};
+  const loadScript = src => new Promise((res, rej) => {
+    if (loaded[src]) return res();
+    const s = document.createElement('script');
+    s.src = src;
+    s.onload = () => { loaded[src] = true; res(); };
+    s.onerror = () => rej(new Error('load failed'));
+    document.head.appendChild(s);
+  });
+  const sigOf = score => (score * 7919 + 1337) % 65521;
+  const newId = () => Date.now().toString(36);
+  const todayStr = () => new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  let shareEntry = null;          // set only when the last run beat the previous best
+  let toast = '', toastUntil = 0;
+  let scanStream = null, scanRaf = 0;
+  const qrOv = document.getElementById('qrOv');
+  const qrImg = document.getElementById('qrImg');
+  const qrName = document.getElementById('qrName');
+  const cleanName = s => String(s || '').replace(/[^A-Za-z0-9 ]/g, '').trim().slice(0, 12);
+  const readName = () => { try { return cleanName(localStorage.getItem('wibble-name')); } catch (e) { return ''; } };
+  const scanOv = document.getElementById('scanOv');
+  const scanVid = document.getElementById('scanVid');
+  const scanCv = document.getElementById('scanCv');
+  const scanMsg = document.getElementById('scanMsg');
+  const showToast = msg => { toast = msg; toastUntil = performance.now() + 2800; };
+
+  // Payload: WIBBLE1:<score>:<id>:<sig>[:<name>]. The name is optional.
+  function parsePayload(text) {
+    const m = /^WIBBLE1:(\d{1,6}):([a-z0-9]{1,12}):(\d{1,5})(?::([A-Za-z0-9 ]{1,12}))?$/.exec(String(text).trim());
+    if (!m) return null;
+    const score = +m[1], id = m[2], sig = +m[3];
+    if (score < 1 || sig !== sigOf(score)) return null;
+    return { score, id, name: cleanName(m[4]) };
+  }
+  // returns 'ok' (added), 'dup' (already have it) or 'low' (not in the top 5)
+  function importScore(p) {
+    if (scores.some(s => s.id === p.id)) return 'dup';
+    scores.push({ score: p.score, date: todayStr(), id: p.id, from: 'qr', name: p.name });
+    scores.sort((a, b) => b.score - a.score);
+    scores = scores.slice(0, 5);
+    bestScore = scores[0].score;
+    try { localStorage.setItem('wibble-scores', JSON.stringify(scores)); } catch (e) {}
+    return scores.some(s => s.id === p.id) ? 'ok' : 'low';
+  }
+
+  // builds the QR for the current share entry, using whatever name is in the box
+  function renderQR() {
+    if (!shareEntry || typeof qrcode !== 'function') return;
+    const name = cleanName(qrName.value);
+    qrName.value = name;
+    try { localStorage.setItem('wibble-name', name); } catch (e) {}
+    let payload = `WIBBLE1:${shareEntry.score}:${shareEntry.id}:${sigOf(shareEntry.score)}`;
+    if (name) payload += ':' + name;
+    const qr = qrcode(0, 'M');
+    qr.addData(payload);
+    qr.make();
+    qrImg.src = qr.createDataURL(6, 4);
+  }
+  qrName.addEventListener('input', renderQR);
+
+  async function openShare() {
+    if (!shareEntry) return;
+    qrName.value = readName();          // saved name, so it is only typed once
+    qrOv.classList.add('on');
+    try {
+      await loadScript(QR_LIB);
+      renderQR();
+    } catch (e) {
+      closeShare();
+      showToast('QR needs an internet connection');
+    }
+  }
+  function closeShare() { qrOv.classList.remove('on'); }
+
+  async function openScan() {
+    scanMsg.textContent = 'Loading scanner…';
+    scanOv.classList.add('on');
+    try {
+      await loadScript(JSQR_LIB);
+      scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+      scanVid.srcObject = scanStream;
+      await scanVid.play();
+      scanMsg.textContent = 'Point the camera at a Wibble Wings QR code.';
+      scanLoop();
+    } catch (e) {
+      scanMsg.textContent = 'Could not start the camera. Check permission and internet access.';
+    }
+  }
+  function scanLoop() {
+    if (!scanStream) return;
+    if (scanVid.readyState === scanVid.HAVE_ENOUGH_DATA && scanVid.videoWidth) {
+      const w = Math.min(480, scanVid.videoWidth);
+      const h = Math.round(scanVid.videoHeight * w / scanVid.videoWidth);
+      scanCv.width = w; scanCv.height = h;
+      const cx = scanCv.getContext('2d', { willReadFrequently: true });
+      cx.drawImage(scanVid, 0, 0, w, h);
+      const img = cx.getImageData(0, 0, w, h);
+      const code = jsQR(img.data, w, h, { inversionAttempts: 'dontInvert' });
+      if (code) {
+        const p = parsePayload(code.data);
+        if (!p) {
+          scanMsg.textContent = 'That is not a Wibble Wings score code.';
+        } else {
+          const r = importScore(p);
+          closeScan();
+          showToast(r === 'ok' ? `Added a friend's ${p.score}!`
+                  : r === 'dup' ? 'You already have that score'
+                  : `Got a ${p.score}, not in your top 5`);
+          return;
+        }
+      }
+    }
+    scanRaf = requestAnimationFrame(scanLoop);
+  }
+  function closeScan() {
+    cancelAnimationFrame(scanRaf);
+    if (scanStream) scanStream.getTracks().forEach(tr => tr.stop());
+    scanStream = null;
+    scanVid.srcObject = null;
+    scanOv.classList.remove('on');
+  }
+
+  // buttons inside overlays: stop the game from also seeing the press
+  const press = (id, fn) => {
+    document.getElementById(id).addEventListener('pointerdown', e => {
+      e.stopPropagation(); e.preventDefault(); fn();
+    });
+  };
+  press('qrClose', closeShare);
+  press('scanClose', closeScan);
+  qrOv.addEventListener('pointerdown', e => e.stopPropagation());
+  scanOv.addEventListener('pointerdown', e => e.stopPropagation());
 
   // ---------- state ----------
   let state, bird, pipes, score, frame, deadAt, clouds, groundOff, particles, shake, last, t;
@@ -128,25 +294,45 @@
       });
     }
     newRank = -1;
+    shareEntry = null;
     if (score > 0) {
       const rank = scores.filter(s => s.score >= score).length;
-      const date = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-      scores.push({ score: score, date: date });
+      const beatBest = score > bestScore;
+      const id = newId();
+      scores.push({ score: score, date: todayStr(), id: id });
       scores.sort((a, b) => b.score - a.score);
       scores = scores.slice(0, 5);
       if (rank < 5) newRank = rank;
       bestScore = scores[0].score;
+      if (beatBest) shareEntry = { score: score, id: id };
       try { localStorage.setItem('wibble-scores', JSON.stringify(scores)); } catch (e) {}
     }
   }
 
   // ---------- input (mouse, touch, keyboard) ----------
-  window.addEventListener('pointerdown', e => { e.preventDefault(); tap(); }, { passive: false });
+  function canvasPoint(e) {
+    const r = canvas.getBoundingClientRect();
+    return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height };
+  }
+  const inRect = (p, x, y, w, h) => p.x >= x && p.x <= x + w && p.y >= y && p.y <= y + h;
+  function hitTest(p) {
+    if (state === 'ready' && inRect(p, 120, 372, 160, 40)) return 'scan';
+    if (state === 'dead' && shareEntry && inRect(p, 110, 430, 180, 36)) return 'share';
+    return null;
+  }
+  window.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    const hit = hitTest(canvasPoint(e));
+    if (hit === 'share') openShare();
+    else if (hit === 'scan') openScan();
+    else tap();
+  }, { passive: false });
   window.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
   window.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
   window.addEventListener('gesturestart', e => e.preventDefault());
   window.addEventListener('contextmenu', e => e.preventDefault());
   window.addEventListener('keydown', e => {
+    if (document.querySelector('.ov.on')) return;   // no flapping behind an open QR panel
     if (e.code === 'Space' || e.code === 'ArrowUp') {
       e.preventDefault();
       if (!e.repeat) tap();
@@ -390,6 +576,8 @@
       });
       const blink = Math.sin(t * 0.12) > -0.3;
       if (blink) text('tap to wibble!', W / 2, 330, 24, '#FFFFFF', 7);
+      rr(120, 372, 160, 40, 14); outlined('#00E5FF', 4);
+      text('SCAN A QR', W / 2, 392, 18, OUT, 2);
       text('best: ' + bestScore, W / 2, 40, 20, '#FFE600', 6);
     }
 
@@ -398,7 +586,7 @@
     }
 
     if (state === 'dead') {
-      const px = W / 2 - 150, py = 70, pw = 300, ph = 400;
+      const px = W / 2 - 150, py = 50, pw = 300, ph = 480;
       rr(px, py, pw, ph, 18); outlined('#FFFFFF', 5);
       text('SPLAT!', W / 2, py + 36, 38, '#FF3D7F', 9);
       ctx.font = '700 20px system-ui, sans-serif';
@@ -419,13 +607,18 @@
         ctx.fillText((i + 1) + '.', px + 36, row);
         if (s) {
           ctx.fillText(String(s.score).padStart(4, ' '), px + 76, row);
-          ctx.fillText(s.date, px + 160, row);
+          // shared scores show the sender's name in place of the date
+          ctx.fillText(s.from && s.name ? s.name.slice(0, 9) : s.date, px + 160, row);
         } else {
           ctx.fillText('----', px + 76, row);
         }
       }
       ctx.textAlign = 'center';
-      if (newRank >= 0) text('NEW HIGH SCORE!', W / 2, py + ph - 62, 18, '#FF3D7F', 5);
+      if (newRank >= 0) text('NEW HIGH SCORE!', W / 2, py + ph - 120, 18, '#FF3D7F', 5);
+      if (shareEntry) {
+        rr(110, 430, 180, 36, 14); outlined('#7CFF6B', 4);
+        text('SHARE QR', W / 2, 448, 18, OUT, 2);
+      }
       if (performance.now() - deadAt > 700 && Math.sin(t * 0.15) > -0.4) {
         text('tap to try again', W / 2, py + ph - 30, 20, '#FF3D7F', 5);
       }
@@ -443,6 +636,7 @@
     drawBird();
     drawParticles();
     drawUI();
+    if (toast && performance.now() < toastUntil) text(toast, W / 2, 560, 16, '#FFFFFF', 6);
     ctx.restore();
   }
 

@@ -14,9 +14,12 @@ A single-file flappy-bird style game (a mallard drake, not a bird) that runs in 
 - Scoring: +1 per pipe passed. Top 5 runs saved in `localStorage` key `wibble-scores` (per browser, not shared).
 - Difficulty ramp: over the first 15 points, the gap shrinks from 190px to 150px, the pipe speed rises from 2.0 to 2.6, and pipe spacing shrinks from 260px to 190px. From 15 points on it's the original difficulty, so it never gets harder than that.
 - The mallard look is drawn in `drawBird()`.
+- QR sharing: when a run beats the previous best, the game-over panel shows SHARE QR. It makes a QR code of `WIBBLE1:<score>:<id>:<sig>[:<name>]`. The name box on the share panel is saved in `localStorage` key `wibble-name`, so it is only typed once. Shared scores show the sender's name in place of the date. The ready screen has SCAN A QR, which reads a friend's code and adds it to the local table (marked `from: 'qr'`, duplicates ignored by `id`).
+- Storage: scores in `localStorage` key `wibble-scores` (top 5, per browser and per web address). Shared name in `wibble-name`. Both survive reloads. They are lost when site data is cleared or in private browsing. An installed home screen app may keep separate storage from Safari (not verified on a phone).
+- QR libraries load on demand from jsDelivr (`qrcode-generator` 1.4.4 and `jsqr` 1.4.0), so sharing and scanning need internet access. The `sig` check only catches typos. It does not stop forged scores.
 
 ## Things to remember
-- Bump `CACHE` in `sw.js` on every change that should reach installed phones (currently `wibble-wings-v3`).
+- Bump `CACHE` in `sw.js` on every change that should reach installed phones (currently `wibble-wings-v5`).
 - The shared/online high score table was dropped on purpose. Options considered: Supabase or Firebase, with the user creating the account.
 - Untested: the live Pages site and the iPhone home screen install and offline play.
 
