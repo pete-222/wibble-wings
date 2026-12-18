@@ -1,0 +1,25 @@
+# Wibble Wings: project notes
+
+A single-file flappy-bird style game (a mallard drake, not a bird) that runs in any browser, including iPhone home screen installs.
+
+## Where things live
+- Game: `index.html` (everything inline: canvas, input, audio blips, high score table).
+- Offline: `sw.js` (service worker, cache-first), `manifest.webmanifest`, icons `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`.
+- Live copy (GitHub Pages): https://pete-222.github.io/wibble-wings/ (enabled by the user; not verified from the sandbox).
+- Repo: https://github.com/pete-222/wibble-wings (branch `main`).
+- Claude artifact (private to the owner): https://claude.ai/artifact/PzxSUhnAAedWSXChf4rYRS (slug `ba409c6f-51c0-46d8-8da5-fca4978974fd`). Its copy of the page is the source of truth for quick edits, but the repo copy adds the Pages-only lines (manifest and icon links, service worker registration).
+
+## Current behaviour
+- Controls: click, tap or Space / Up Arrow to flap. Touch scrolling and zoom are blocked.
+- Scoring: +1 per pipe passed. Top 5 runs saved in `localStorage` key `wibble-scores` (per browser, not shared).
+- Difficulty ramp: over the first 15 points, the gap shrinks from 190px to 150px, the pipe speed rises from 2.0 to 2.6, and pipe spacing shrinks from 260px to 190px. From 15 points on it's the original difficulty, so it never gets harder than that.
+- The mallard look is drawn in `drawBird()`.
+
+## Things to remember
+- Bump `CACHE` in `sw.js` on every change that should reach installed phones (currently `wibble-wings-v3`).
+- The shared/online high score table was dropped on purpose. Options considered: Supabase or Firebase, with the user creating the account.
+- Untested: the live Pages site and the iPhone home screen install and offline play.
+
+## Next ideas (not started)
+- Verify Pages and offline play on a real iPhone.
+- Shared high scores (needs a backend account the user would create).
