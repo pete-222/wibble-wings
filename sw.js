@@ -1,10 +1,11 @@
 // Wibble Wings offline cache: serve the game from cache once it has loaded online once.
 // Cache name = wibble-wings-<version>. Keep in step with APP_VERSION in index.html.
-const CACHE = 'wibble-wings-1.2.0';
-const ASSETS = ['./', './index.html', './manifest.webmanifest', './apple-touch-icon.png', './icon-192.png', './icon-512.png'];
+const CACHE = 'wibble-wings-1.3.0';
+const ASSETS = ['./', './index.html', './lib.js', './manifest.webmanifest', './apple-touch-icon.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  // 'reload' bypasses the browser's HTTP cache so a new install gets fresh files
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
@@ -17,6 +18,11 @@ self.addEventListener('activate', e => {
 
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
+  // the version check always goes to the network, never the cache
+  if (new URL(e.request.url).pathname.endsWith('/version.json')) {
+    e.respondWith(fetch(e.request, { cache: 'no-store' }).catch(() => new Response('{}', { status: 503 })));
+    return;
+  }
   e.respondWith(
     caches.match(e.request, { ignoreSearch: true }).then(cached => {
       if (cached) return cached;

@@ -1,0 +1,8 @@
+{
+  "name": "wibble-wings",
+  "private": true,
+  "description": "Wibble Wings, a single-file flappy-style game. No dependencies: tests use Node's built-in runner.",
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  }
+}

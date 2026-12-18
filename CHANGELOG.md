@@ -4,6 +4,14 @@ All notable changes to Wibble Wings. Versions follow [Semantic Versioning](https
 MAJOR for breaking changes (for example, a change to saved score data that old copies can't read),
 MINOR for new features that stay compatible, PATCH for fixes.
 
+## [1.3.0]
+### Added
+- Update button (small, bottom-left of the title screen). It reloads the game with a fresh copy of the files. High scores and your name are kept.
+- Automatic version check on start, when the app comes back into view, and hourly. The button lights up when a newer version is available.
+
+### Changed
+- Scoring, difficulty, share-code and version helpers moved into `lib.js`, which has unit tests (`npm test`). A pre-push hook runs them.
+
 ## [1.2.0]
 ### Added
 - Clear scores button on the title screen (shown when there are scores). It asks for confirmation first and keeps your saved name.
