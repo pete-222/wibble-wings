@@ -1,6 +1,6 @@
 // Wibble Wings offline cache: serve the game from cache once it has loaded online once.
 // Cache name = wibble-wings-<version>. Keep in step with APP_VERSION in index.html.
-const CACHE = 'wibble-wings-1.4.0';
+const CACHE = 'wibble-wings-1.5.0';
 const ASSETS = ['./', './index.html', './lib.js', './manifest.webmanifest', './apple-touch-icon.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {

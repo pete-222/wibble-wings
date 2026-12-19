@@ -92,11 +92,49 @@
   const GRAVITY = 0.42, FLAP = -7.6, SPEED = 2.6;
   const PIPE_W = 66, GROUND = H - 70, BIRD_X = 110, BIRD_R = 16;
   // Semantic version (MAJOR.MINOR.PATCH). Keep in step with CACHE in sw.js and CHANGELOG.md.
-  const APP_VERSION = '1.4.0';
+  const APP_VERSION = '1.5.0';
   const OUT = '#1b0033';
   const PIPE_COLS = ['#7CFF6B', '#00E5FF', '#FFE600', '#FF5FD2', '#9D7BFF'];
   const TITLE = 'WIBBLE WINGS'.split('');
   const TITLE_COLS = ['#FFE600', '#00E5FF', '#7CFF6B', '#FF5FD2', '#FFB347'];
+
+  // ---------- themes ----------
+  // Each theme is data. To add one: add an entry to THEMES and its key to THEME_ORDER.
+  // sky: top, middle, bottom of the background gradient. sun: disc and stripe colours.
+  // ground: grass, soil stripe and top edge. snow and hat switch the festive extras on or off.
+  const THEMES = {
+    christmas: {
+      name: 'Christmas', blurb: 'Snow and a Santa hat',
+      sky: ['#2b0b4a', '#ff3d7f', '#ffb347'], sun: ['#FFE600', '#ff9a3c'],
+      ground: ['#FFD23F', '#E6A800', '#7CFF6B'], snow: true, hat: true
+    },
+    original: {
+      name: 'Original', blurb: 'The classic sunset look',
+      sky: ['#2b0b4a', '#ff3d7f', '#ffb347'], sun: ['#FFE600', '#ff9a3c'],
+      ground: ['#FFD23F', '#E6A800', '#7CFF6B'], snow: false, hat: false
+    },
+    midnight: {
+      name: 'Midnight Moon', blurb: 'Night sky, moon and stars',
+      sky: ['#070d24', '#1d2f6b', '#3b4fa0'], sun: ['#F4F1DE', '#D9D4B8'],
+      ground: ['#2a3b6e', '#1d2b55', '#5ee0ff'], snow: false, hat: false,
+      moon: true, stars: true, pipes: ['#9fb3d9', '#5ee0ff', '#c7d2f0']
+    }
+  };
+  const THEME_ORDER = ['christmas', 'original', 'midnight'];
+  // fixed star positions for themes with stars
+  const STARS = Array.from({ length: 36 }, (_, i) => ({ x: (i * 97) % W, y: (i * 53) % 420, r: i % 3 === 0 ? 1.6 : 1 }));
+  const pipeCols = () => theme().pipes || PIPE_COLS;
+  const THEME_KEY = 'wibble-theme';
+  const loadThemeKey = () => {
+    try { const k = localStorage.getItem(THEME_KEY); return THEMES[k] ? k : 'christmas'; } catch (e) { return 'christmas'; }
+  };
+  let themeKey = loadThemeKey();
+  const theme = () => THEMES[themeKey];
+  function setTheme(key) {
+    if (!THEMES[key]) return;
+    themeKey = key;
+    try { localStorage.setItem(THEME_KEY, key); } catch (e) {}
+  }
 
   // local high score table: top 5 runs, stored in this browser only
   const loadScores = () => {
@@ -297,6 +335,7 @@
     blip(520, 0.12, 'square', 0.05, 1.8);
   }
   function tap() {
+    if (state === 'themes') return;   // the picker takes taps, not flaps
     ensureAudio();
     if (state === 'ready') { state = 'playing'; flap(); }
     else if (state === 'playing') { flap(); }
@@ -336,9 +375,19 @@
     return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height };
   }
   const inRect = (p, x, y, w, h) => p.x >= x && p.x <= x + w && p.y >= y && p.y <= y + h;
+  // theme picker layout: one card per theme in THEME_ORDER, then a BACK button
+  const cardY = i => 140 + i * 112;
+  const BACK_BOX = { x: 120, y: 500, w: 160, h: 40 };
   function hitTest(p) {
+    if (state === 'themes') {
+      const i = THEME_ORDER.findIndex((_, n) => inRect(p, 40, cardY(n), 320, 96));
+      if (i >= 0) return 'pick:' + THEME_ORDER[i];
+      if (inRect(p, BACK_BOX.x, BACK_BOX.y, BACK_BOX.w, BACK_BOX.h)) return 'back';
+      return null;
+    }
     if (state === 'ready' && inRect(p, 120, 372, 160, 40)) return 'scan';
     if (state === 'ready' && scores.length && inRect(p, 120, 424, 160, 28)) return 'clear';
+    if (state === 'ready' && inRect(p, 120, 464, 160, 32)) return 'theme';
     if (state === 'dead' && shareEntry && inRect(p, 110, 430, 180, 36)) return 'share';
     return null;
   }
@@ -348,7 +397,15 @@
     if (hit === 'share') openShare();
     else if (hit === 'scan') openScan();
     else if (hit === 'clear') clearOv.classList.add('on');
-    else tap();
+    else if (hit === 'theme') state = 'themes';
+    else if (hit === 'back') state = 'ready';
+    else if (hit && hit.startsWith('pick:')) {
+      const key = hit.slice(5);
+      setTheme(key);
+      state = 'ready';
+      showToast('Look: ' + theme().name);
+    }
+    else if (state !== 'themes') tap();
   }, { passive: false });
   // touches inside the QR/scan panels are left alone, otherwise iOS will not focus the name box
   const inPanel = e => !!(e.target && e.target.closest && e.target.closest('.ov'));
@@ -379,7 +436,7 @@
     particles.forEach(p => { p.vy += 0.3 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= 0.02 * dt; });
     particles = particles.filter(p => p.life > 0);
 
-    if (state === 'ready') {
+    if (state === 'ready' || state === 'themes') {
       bird.y = H / 2 - 20 + Math.sin(t * 0.08) * 8;
       bird.rot = 0;
       groundOff += SPEED * 0.5 * dt;
@@ -407,7 +464,7 @@
           x: W + 20,
           gap: gapNow,
           top: minTop + Math.random() * (maxTop - minTop),
-          col: PIPE_COLS[Math.floor(Math.random() * PIPE_COLS.length)],
+          col: pipeCols()[Math.floor(Math.random() * pipeCols().length)],
           passed: false
         });
       }
@@ -466,18 +523,37 @@
   }
 
   // ---------- drawing ----------
+  // paints the sky gradient of a theme into the box (x, y, w, h)
+  function skyGradient(th, y0, h) {
+    const g = ctx.createLinearGradient(0, y0, 0, y0 + h);
+    g.addColorStop(0, th.sky[0]);
+    g.addColorStop(0.55, th.sky[1]);
+    g.addColorStop(1, th.sky[2]);
+    return g;
+  }
+
   function drawBg() {
-    const g = ctx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, '#2b0b4a');
-    g.addColorStop(0.55, '#ff3d7f');
-    g.addColorStop(1, '#ffb347');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    const th = theme();
+    ctx.fillStyle = skyGradient(th, 0, H); ctx.fillRect(0, 0, W, H);
+
+    if (th.stars) {
+      ctx.fillStyle = '#FFFFFF';
+      STARS.forEach(st => { ctx.beginPath(); ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2); ctx.fill(); });
+    }
+    if (th.moon) {
+      // pale moon with craters
+      ctx.fillStyle = th.sun[0];
+      ctx.beginPath(); ctx.arc(300, 250, 70, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = th.sun[1];
+      [[280, 230, 14], [318, 270, 10], [292, 282, 7]].forEach(([x, y, r]) => { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); });
+      return;
+    }
 
     // sun with stripes
     ctx.save();
     ctx.beginPath(); ctx.arc(300, 250, 70, 0, Math.PI * 2); ctx.clip();
-    ctx.fillStyle = '#FFE600'; ctx.fillRect(220, 170, 160, 160);
-    ctx.fillStyle = '#ff9a3c';
+    ctx.fillStyle = th.sun[0]; ctx.fillRect(220, 170, 160, 160);
+    ctx.fillStyle = th.sun[1];
     for (let y = 230; y < 330; y += 14) ctx.fillRect(220, y, 160, 5);
     ctx.restore();
   }
@@ -515,23 +591,27 @@
   }
 
   function drawGround() {
-    ctx.fillStyle = '#FFD23F';
+    const th = theme();
+    ctx.fillStyle = th.ground[0];
     ctx.fillRect(0, GROUND, W, H - GROUND);
-    ctx.fillStyle = '#E6A800';
+    ctx.fillStyle = th.ground[1];
     const off = groundOff % 40;
     for (let x = -off; x < W; x += 40) ctx.fillRect(x, GROUND + 20, 20, 8);
-    ctx.fillStyle = '#7CFF6B';
+    ctx.fillStyle = th.ground[2];
     ctx.fillRect(0, GROUND, W, 12);
     ctx.fillStyle = OUT;
     ctx.fillRect(0, GROUND + 12, W, 4);
-    // snow piled on the grass
-    ctx.fillStyle = '#FFFFFF';
-    for (let x = -4; x < W + 16; x += 16) {
-      ctx.beginPath(); ctx.arc(x, GROUND + 1, 7, Math.PI, 0); ctx.fill();
+    if (th.snow) {
+      // snow piled on the grass
+      ctx.fillStyle = '#FFFFFF';
+      for (let x = -4; x < W + 16; x += 16) {
+        ctx.beginPath(); ctx.arc(x, GROUND + 1, 7, Math.PI, 0); ctx.fill();
+      }
     }
   }
 
   function drawSnow() {
+    if (!theme().snow) return;
     ctx.fillStyle = 'rgba(255,255,255,0.92)';
     snow.forEach(f => {
       ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill();
@@ -591,18 +671,20 @@
     outlined('#F2C300', 2.5);
 
     // Christmas hat: red cone, white fur brim and pompom, sitting on the head
-    ctx.save();
-    ctx.translate(9, -17);
-    ctx.rotate(-0.2);
-    ctx.beginPath();
-    ctx.moveTo(-9, 0); ctx.quadraticCurveTo(-4, -14, 12, -22); ctx.quadraticCurveTo(14, -10, 9, 0);
-    ctx.closePath();
-    outlined('#D62828', 2.5);
-    ctx.beginPath(); ctx.arc(12, -22, 3.8, 0, Math.PI * 2);
-    ctx.fillStyle = '#FFFFFF'; ctx.fill();
-    ctx.beginPath(); rr(-12, -3, 25, 7, 3.5);
-    outlined('#FFFFFF', 2);
-    ctx.restore();
+    if (theme().hat) {
+      ctx.save();
+      ctx.translate(9, -17);
+      ctx.rotate(-0.2);
+      ctx.beginPath();
+      ctx.moveTo(-9, 0); ctx.quadraticCurveTo(-4, -14, 12, -22); ctx.quadraticCurveTo(14, -10, 9, 0);
+      ctx.closePath();
+      outlined('#D62828', 2.5);
+      ctx.beginPath(); ctx.arc(12, -22, 3.8, 0, Math.PI * 2);
+      ctx.fillStyle = '#FFFFFF'; ctx.fill();
+      ctx.beginPath(); rr(-12, -3, 25, 7, 3.5);
+      outlined('#FFFFFF', 2);
+      ctx.restore();
+    }
 
     ctx.restore();
   }
@@ -638,11 +720,51 @@
         rr(120, 424, 160, 28, 12); outlined('#FF3D7F', 3);
         text('CLEAR SCORES', W / 2, 438, 14, '#FFFFFF', 3);
       }
+      rr(120, 464, 160, 32, 12); outlined('#FFFFFF', 3);
+      text('LOOK: ' + theme().name.toUpperCase(), W / 2, 480, 14, OUT, 2);
       text('best: ' + bestScore, W / 2, 40, 20, '#FFE600', 6);
       // small, faint version tag in the sky, clear of the ground and phone edges
       ctx.font = '600 11px system-ui, sans-serif'; ctx.fillStyle = 'rgba(27,0,51,0.6)';
       ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
       ctx.fillText('v' + APP_VERSION, W - 14, 516);
+    }
+
+    if (state === 'themes') {
+      // dim the scene behind the picker, then list the looks
+      ctx.fillStyle = 'rgba(43,11,74,0.88)'; ctx.fillRect(0, 0, W, H);
+      text('PICK A LOOK', W / 2, 70, 30, '#FFE600', 8);
+      ctx.font = '700 14px system-ui, sans-serif'; ctx.fillStyle = '#FFFFFF';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('tap a look to use it', W / 2, 104);
+      THEME_ORDER.forEach((key, n) => {
+        const th = THEMES[key], y = cardY(n), sel = key === themeKey;
+        rr(40, y, 320, 96, 16); outlined('#FFFFFF', sel ? 6 : 3);
+        if (sel) { rr(44, y + 4, 312, 88, 13); ctx.lineWidth = 3; ctx.strokeStyle = '#7CFF6B'; ctx.stroke(); }
+        // mini preview: sky, sun and a pipe on the grass
+        const px = 60, py = y + 12, pw = 72, ph = 72;
+        ctx.save();
+        rr(px, py, pw, ph, 10); ctx.clip();
+        ctx.fillStyle = skyGradient(th, py, ph); ctx.fillRect(px, py, pw, ph);
+        ctx.fillStyle = th.sun[0]; ctx.beginPath(); ctx.arc(px + 48, py + 26, 14, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = th.ground[0]; ctx.fillRect(px, py + 56, pw, 16);
+        ctx.fillStyle = (th.pipes || PIPE_COLS)[n % (th.pipes || PIPE_COLS).length]; ctx.fillRect(px + 12, py + 30, 10, 26);
+        if (th.snow) {
+          ctx.fillStyle = '#FFFFFF';
+          [[18, 12], [40, 8], [30, 40], [56, 34], [22, 50]].forEach(([fx, fy]) => { ctx.beginPath(); ctx.arc(px + fx, py + fy, 2, 0, Math.PI * 2); ctx.fill(); });
+        }
+        ctx.restore();
+        ctx.strokeStyle = OUT; ctx.lineWidth = 2; rr(px, py, pw, ph, 10); ctx.stroke();
+        // name, blurb and the selected tick
+        ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        ctx.font = '900 20px "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif';
+        ctx.fillStyle = OUT; ctx.fillText(th.name, 150, y + 34);
+        ctx.font = '600 13px system-ui, sans-serif'; ctx.fillStyle = '#4a2a6b';
+        ctx.fillText(th.blurb, 150, y + 62);
+        if (sel) text('✓', 336, y + 22, 22, '#00C853', 4);
+      });
+      rr(BACK_BOX.x, BACK_BOX.y, BACK_BOX.w, BACK_BOX.h, 12); outlined('#FF3D7F', 4);
+      text('BACK', W / 2, BACK_BOX.y + 20, 18, '#FFFFFF', 3);
+      ctx.textAlign = 'center';
     }
 
     if (state === 'playing') {
