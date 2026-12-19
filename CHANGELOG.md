@@ -7,6 +7,7 @@ MINOR for new features that stay compatible, PATCH for fixes.
 ## [1.5.1]
 ### Changed
 - After a run ends (splat and high scores), tapping goes back to the title screen instead of starting straight away, so you can change the look. Tap again to play.
+- The update button (↻) now shows only on the title screen. It is hidden during play, on the splat and high score screen, and on the look picker.
 
 ## [1.5.0]
 ### Added

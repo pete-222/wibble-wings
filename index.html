@@ -887,7 +887,7 @@
     if (dt > 3) dt = 3;
     update(dt);
     draw();
-    updBtn.classList.toggle('hide', state === 'playing');   // keep it out of the way mid-flight
+    updBtn.classList.toggle('hide', state !== 'ready');     // title screen only, out of the way mid-flight, splat and picker
     requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);
