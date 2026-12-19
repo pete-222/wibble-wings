@@ -4,6 +4,11 @@ All notable changes to Wibble Wings. Versions follow [Semantic Versioning](https
 MAJOR for breaking changes (for example, a change to saved score data that old copies can't read),
 MINOR for new features that stay compatible, PATCH for fixes.
 
+## [1.5.0]
+### Added
+- Theme selector: a LOOK button on the title screen opens a "Pick a look" screen. Choose Christmas (snow, snowy grass, Santa hat), Original (no snow or hat) or Midnight Moon (night sky, moon, stars, cool pipes). The choice is saved in this browser.
+- Themes are data (`THEMES` and `THEME_ORDER` in `index.html`), so new looks can be added without touching the drawing code.
+
 ## [1.4.0]
 ### Added
 - Christmas theme: the mallard wears a red Santa hat with a white fur brim and pompom.
