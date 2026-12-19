@@ -92,7 +92,7 @@
   const GRAVITY = 0.42, FLAP = -7.6, SPEED = 2.6;
   const PIPE_W = 66, GROUND = H - 70, BIRD_X = 110, BIRD_R = 16;
   // Semantic version (MAJOR.MINOR.PATCH). Keep in step with CACHE in sw.js and CHANGELOG.md.
-  const APP_VERSION = '1.5.0';
+  const APP_VERSION = '1.5.1';
   const OUT = '#1b0033';
   const PIPE_COLS = ['#7CFF6B', '#00E5FF', '#FFE600', '#FF5FD2', '#9D7BFF'];
   const TITLE = 'WIBBLE WINGS'.split('');
@@ -339,7 +339,7 @@
     ensureAudio();
     if (state === 'ready') { state = 'playing'; flap(); }
     else if (state === 'playing') { flap(); }
-    else if (state === 'dead' && performance.now() - deadAt > 700) { reset(); state = 'playing'; flap(); }
+    else if (state === 'dead' && performance.now() - deadAt > 700) { reset(); }   // back to the title screen, where the look can be changed
   }
   function die() {
     state = 'dead';
@@ -806,7 +806,7 @@
         text('SHARE QR', W / 2, 448, 18, OUT, 2);
       }
       if (performance.now() - deadAt > 700 && Math.sin(t * 0.15) > -0.4) {
-        text('tap to try again', W / 2, py + ph - 30, 20, '#FF3D7F', 5);
+        text('tap for title', W / 2, py + ph - 30, 20, '#FF3D7F', 5);
       }
     }
   }
@@ -887,7 +887,7 @@
     if (dt > 3) dt = 3;
     update(dt);
     draw();
-    updBtn.classList.toggle('hide', state === 'playing');   // keep it out of the way mid-flight
+    updBtn.classList.toggle('hide', state !== 'ready');     // title screen only, out of the way mid-flight, splat and picker
     requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);

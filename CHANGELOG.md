@@ -4,6 +4,11 @@ All notable changes to Wibble Wings. Versions follow [Semantic Versioning](https
 MAJOR for breaking changes (for example, a change to saved score data that old copies can't read),
 MINOR for new features that stay compatible, PATCH for fixes.
 
+## [1.5.1]
+### Changed
+- After a run ends (splat and high scores), tapping goes back to the title screen instead of starting straight away, so you can change the look. Tap again to play.
+- The update button (↻) now shows only on the title screen. It is hidden during play, on the splat and high score screen, and on the look picker.
+
 ## [1.5.0]
 ### Added
 - Theme selector: a LOOK button on the title screen opens a "Pick a look" screen. Choose Christmas (snow, snowy grass, Santa hat), Original (no snow or hat) or Midnight Moon (night sky, moon, stars, cool pipes). The choice is saved in this browser.
