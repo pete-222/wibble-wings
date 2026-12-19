@@ -20,7 +20,7 @@ A single-file flappy-bird style game (a mallard drake, not a bird) that runs in 
 - QR libraries load on demand from jsDelivr (`qrcode-generator` 1.4.4 and `jsqr` 1.4.0), so sharing and scanning need internet access. The `sig` check only catches typos. It does not stop forged scores.
 
 ## Things to remember
-- Versions follow semver (see `CHANGELOG.md`). Current: 1.3.0. `APP_VERSION` in `index.html`, `CACHE` in `sw.js` (`wibble-wings-<version>`) and `version.json` must all match. The update check reads `version.json`, which `sw.js` never caches. Bump the cache name on every change that should reach installed phones, which is every release.
+- Versions follow semver (see `CHANGELOG.md`). Current: 1.4.0. `APP_VERSION` in `index.html`, `CACHE` in `sw.js` (`wibble-wings-<version>`) and `version.json` must all match. The update check reads `version.json`, which `sw.js` never caches. Bump the cache name on every change that should reach installed phones, which is every release.
 - Bump rules: MAJOR for breaking changes (old saved data or payloads no longer work), MINOR for compatible features, PATCH for fixes.
 - Tags: `v<version>` on the release commit.
 - Tests: `npm test` (Node's built-in runner, no install needed). Pure game logic lives in `lib.js`; `tests/` covers it, plus version agreement, offline asset list and the game script's syntax. Turn on the pre-push check once per clone with `git config core.hooksPath .githooks`. It runs the tests and blocks the push if they fail.

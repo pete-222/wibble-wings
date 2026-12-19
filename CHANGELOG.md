@@ -4,6 +4,11 @@ All notable changes to Wibble Wings. Versions follow [Semantic Versioning](https
 MAJOR for breaking changes (for example, a change to saved score data that old copies can't read),
 MINOR for new features that stay compatible, PATCH for fixes.
 
+## [1.4.0]
+### Added
+- Christmas theme: the mallard wears a red Santa hat with a white fur brim and pompom.
+- Snow falls over the game, and snow sits on the grass along the ground.
+
 ## [1.3.0]
 ### Added
 - Update button (small, bottom-left of the title screen). It reloads the game with a fresh copy of the files. High scores and your name are kept.

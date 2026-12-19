@@ -92,7 +92,7 @@
   const GRAVITY = 0.42, FLAP = -7.6, SPEED = 2.6;
   const PIPE_W = 66, GROUND = H - 70, BIRD_X = 110, BIRD_R = 16;
   // Semantic version (MAJOR.MINOR.PATCH). Keep in step with CACHE in sw.js and CHANGELOG.md.
-  const APP_VERSION = '1.3.0';
+  const APP_VERSION = '1.4.0';
   const OUT = '#1b0033';
   const PIPE_COLS = ['#7CFF6B', '#00E5FF', '#FFE600', '#FF5FD2', '#9D7BFF'];
   const TITLE = 'WIBBLE WINGS'.split('');
@@ -255,6 +255,11 @@
     { x: 80,  y: 120, s: 1.0 }, { x: 270, y: 210, s: 0.7 },
     { x: 380, y: 60,  s: 0.85 }, { x: 170, y: 330, s: 0.6 }
   ];
+  // falling snow (festive): fixed set of flakes that drift and wrap around
+  const snow = Array.from({ length: 45 }, () => ({
+    x: Math.random() * W, y: Math.random() * GROUND,
+    r: 1 + Math.random() * 2.2, vy: 0.4 + Math.random() * 0.8, ph: Math.random() * Math.PI * 2
+  }));
 
   function reset() {
     state = 'ready';
@@ -364,6 +369,11 @@
     t += dt;
     shake *= 0.85;
     clouds.forEach(c => { c.x -= c.s * 0.35 * dt; if (c.x < -90) c.x = W + 90; });
+    snow.forEach(f => {
+      f.y += f.vy * dt;
+      f.x += Math.sin(t * 0.02 + f.ph) * 0.4 * dt;
+      if (f.y > GROUND) { f.y = -4; f.x = Math.random() * W; }
+    });
 
     // particles always animate
     particles.forEach(p => { p.vy += 0.3 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= 0.02 * dt; });
@@ -514,6 +524,18 @@
     ctx.fillRect(0, GROUND, W, 12);
     ctx.fillStyle = OUT;
     ctx.fillRect(0, GROUND + 12, W, 4);
+    // snow piled on the grass
+    ctx.fillStyle = '#FFFFFF';
+    for (let x = -4; x < W + 16; x += 16) {
+      ctx.beginPath(); ctx.arc(x, GROUND + 1, 7, Math.PI, 0); ctx.fill();
+    }
+  }
+
+  function drawSnow() {
+    ctx.fillStyle = 'rgba(255,255,255,0.92)';
+    snow.forEach(f => {
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill();
+    });
   }
 
   function drawBird() {
@@ -567,6 +589,20 @@
     ctx.moveTo(16, -9); ctx.quadraticCurveTo(27, -9, 27, -5);
     ctx.quadraticCurveTo(27, -2, 19, -2); ctx.closePath();
     outlined('#F2C300', 2.5);
+
+    // Christmas hat: red cone, white fur brim and pompom, sitting on the head
+    ctx.save();
+    ctx.translate(9, -17);
+    ctx.rotate(-0.2);
+    ctx.beginPath();
+    ctx.moveTo(-9, 0); ctx.quadraticCurveTo(-4, -14, 12, -22); ctx.quadraticCurveTo(14, -10, 9, 0);
+    ctx.closePath();
+    outlined('#D62828', 2.5);
+    ctx.beginPath(); ctx.arc(12, -22, 3.8, 0, Math.PI * 2);
+    ctx.fillStyle = '#FFFFFF'; ctx.fill();
+    ctx.beginPath(); rr(-12, -3, 25, 7, 3.5);
+    outlined('#FFFFFF', 2);
+    ctx.restore();
 
     ctx.restore();
   }
@@ -661,6 +697,7 @@
     drawClouds();
     drawPipes();
     drawGround();
+    drawSnow();
     drawBird();
     drawParticles();
     drawUI();
