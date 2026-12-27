@@ -4,6 +4,10 @@ All notable changes to Wibble Wings. Versions follow [Semantic Versioning](https
 MAJOR for breaking changes (for example, a change to saved score data that old copies can't read),
 MINOR for new features that stay compatible, PATCH for fixes.
 
+## [1.6.1]
+### Fixed
+- The LOOK button label shrinks to fit its box, so long look names such as Midnight Moon no longer overflow.
+
 ## [1.6.0]
 ### Added
 - New Year look: a night sky with rockets that climb and burst into fading fireworks, gold ground edge and gold, pink, cyan and white pipes. Chosen from the Pick a look screen, which now lists four looks.
