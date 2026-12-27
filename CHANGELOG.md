@@ -4,6 +4,10 @@ All notable changes to Wibble Wings. Versions follow [Semantic Versioning](https
 MAJOR for breaking changes (for example, a change to saved score data that old copies can't read),
 MINOR for new features that stay compatible, PATCH for fixes.
 
+## [1.6.2]
+### Changed
+- Stars in the Midnight Moon and New Year looks are scattered at random sizes and brightnesses, instead of forming a regular grid. The pattern is fixed, so the sky looks the same on every load.
+
 ## [1.6.1]
 ### Fixed
 - The LOOK button label shrinks to fit its box, so long look names such as Midnight Moon no longer overflow.
