@@ -92,7 +92,7 @@
   const GRAVITY = 0.42, FLAP = -7.6, SPEED = 2.6;
   const PIPE_W = 66, GROUND = H - 70, BIRD_X = 110, BIRD_R = 16;
   // Semantic version (MAJOR.MINOR.PATCH). Keep in step with CACHE in sw.js and CHANGELOG.md.
-  const APP_VERSION = '1.6.0';
+  const APP_VERSION = '1.6.1';
   const OUT = '#1b0033';
   const PIPE_COLS = ['#7CFF6B', '#00E5FF', '#FFE600', '#FF5FD2', '#9D7BFF'];
   const TITLE = 'WIBBLE WINGS'.split('');
@@ -521,8 +521,16 @@
     ctx.fillStyle = fill; ctx.fill();
     ctx.lineWidth = lw || 4; ctx.strokeStyle = OUT; ctx.stroke();
   }
-  function text(str, x, y, size, fill, strokeW) {
-    ctx.font = `900 ${size}px "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif`;
+  // maxW (optional): shrink the font until the text, with its outline, fits that width
+  function text(str, x, y, size, fill, strokeW, maxW) {
+    const fam = '"Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif';
+    let px = size;
+    if (maxW) {
+      do { ctx.font = `900 ${px}px ${fam}`; px--; }
+      while (ctx.measureText(str).width + (strokeW || 8) > maxW && px > 8);
+      px++;
+    }
+    ctx.font = `900 ${px}px ${fam}`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';
     ctx.lineWidth = strokeW || 8; ctx.strokeStyle = OUT; ctx.strokeText(str, x, y);
@@ -778,7 +786,7 @@
         text('CLEAR SCORES', W / 2, 438, 14, '#FFFFFF', 3);
       }
       rr(120, 464, 160, 32, 12); outlined('#FFFFFF', 3);
-      text('LOOK: ' + theme().name.toUpperCase(), W / 2, 480, 14, OUT, 2);
+      text('LOOK: ' + theme().name.toUpperCase(), W / 2, 480, 14, OUT, 2, 148);   // fits the 160px button
       text('best: ' + bestScore, W / 2, 40, 20, '#FFE600', 6);
       // small, faint version tag in the sky, clear of the ground and phone edges
       ctx.font = '600 11px system-ui, sans-serif'; ctx.fillStyle = 'rgba(27,0,51,0.6)';
