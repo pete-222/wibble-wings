@@ -92,7 +92,7 @@
   const GRAVITY = 0.42, FLAP = -7.6, SPEED = 2.6;
   const PIPE_W = 66, GROUND = H - 70, BIRD_X = 110, BIRD_R = 16;
   // Semantic version (MAJOR.MINOR.PATCH). Keep in step with CACHE in sw.js and CHANGELOG.md.
-  const APP_VERSION = '1.6.1';
+  const APP_VERSION = '1.6.2';
   const OUT = '#1b0033';
   const PIPE_COLS = ['#7CFF6B', '#00E5FF', '#FFE600', '#FF5FD2', '#9D7BFF'];
   const TITLE = 'WIBBLE WINGS'.split('');
@@ -128,7 +128,14 @@
   };
   const THEME_ORDER = ['christmas', 'original', 'midnight', 'newyear'];
   // fixed star positions for themes with stars
-  const STARS = Array.from({ length: 36 }, (_, i) => ({ x: (i * 97) % W, y: (i * 53) % 420, r: i % 3 === 0 ? 1.6 : 1 }));
+  // scattered stars: a fixed seeded random set, so the sky is the same on every load
+  const STARS = (() => {
+    let seed = 20261227;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    return Array.from({ length: 48 }, () => ({
+      x: rnd() * W, y: rnd() * 420, r: 0.5 + rnd() * 1.4, a: 0.4 + rnd() * 0.6
+    }));
+  })();
   const pipeCols = () => theme().pipes || PIPE_COLS;
   const THEME_KEY = 'wibble-theme';
   const loadThemeKey = () => {
@@ -601,7 +608,11 @@
 
     if (th.stars) {
       ctx.fillStyle = '#FFFFFF';
-      STARS.forEach(st => { ctx.beginPath(); ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2); ctx.fill(); });
+      STARS.forEach(st => {
+        ctx.globalAlpha = st.a;
+        ctx.beginPath(); ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2); ctx.fill();
+      });
+      ctx.globalAlpha = 1;
     }
     if (th.fireworks) drawFireworks();
     if (th.noSun) return;
